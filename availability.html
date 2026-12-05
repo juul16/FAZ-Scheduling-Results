@@ -110,11 +110,16 @@ const API_URL="/api/state/availability";
 const DEFAULT_TEAMS=["Team Movarox","Team Zaner","Team Polar","Team Ravix","Academy","Junior Academy"];
 
 function mondayKey(date=new Date()){
-  const d=new Date(date); d.setHours(0,0,0,0);
+  // Use local calendar dates so UTC conversion cannot shift the week.
+  const d=new Date(date);
+  d.setHours(0,0,0,0);
   const day=d.getDay();
   const diff=day===0?-6:1-day;
   d.setDate(d.getDate()+diff);
-  return d.toISOString().slice(0,10);
+  const year=d.getFullYear();
+  const month=String(d.getMonth()+1).padStart(2,"0");
+  const dayOfMonth=String(d.getDate()).padStart(2,"0");
+  return `${year}-${month}-${dayOfMonth}`;
 }
 function formatDate(date){return new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric"}).format(date)}
 function currentWeekRange(){
@@ -208,6 +213,11 @@ async function hydrateSharedAvailability(){
       return;
     }
     sharedReady=true;
+
+    // Check again AFTER loading shared data. The server may still contain
+    // last week's availability even if this browser already has this week's key.
+    ensureCurrentWeek();
+
     await flushSharedSave();
     renderAll();
   }catch(error){
